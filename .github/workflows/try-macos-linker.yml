@@ -1,0 +1,30 @@
+name: Compare macOS linker settings
+on:
+  push:
+    branches: [try/macos-no-linker-attribute]
+permissions:
+  contents: read
+jobs:
+  unit-test-rust:
+    name: ${{ matrix.name }}
+    runs-on: macos-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Without the linker attribute
+            ref: ${{ github.sha }}
+          - name: Allow linker messages (PR 4233)
+            ref: d442fa830471639751c1c8ff780d1065a3505282
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: ${{ matrix.ref }}
+      - uses: ./.github/actions/setup-rust
+        with:
+          tools: 'just,nextest'
+          cache: true
+      - run: just test-packages-ci
+      - run: just test-doc
